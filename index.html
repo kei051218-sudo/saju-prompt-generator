@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude.ai 사주 프롬프트 생성기</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=Noto+Sans+KR:wght@300;400;500&display=swap');
+
+  :root {
+    --ink: #1a1108;
+    --paper: #f7f3ec;
+    --gold: #b8860b;
+    --gold-light: #d4a843;
+    --gold-pale: #f5ead0;
+    --border: #d4c4a0;
+    --muted: #6b5f4e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* 헤더 */
+  .header {
+    text-align: center;
+    padding: 40px 0 36px;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 36px;
+  }
+  .header-badge {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--gold);
+    border: 1px solid var(--gold-light);
+    padding: 4px 14px;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-family: 'Noto Serif KR', serif;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.4;
+    margin-bottom: 10px;
+  }
+  .header-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* 폼 */
+  .form-section {
+    background: white;
+    border: 1px solid var(--border);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--gold);
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--gold-pale);
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .form-row.single { grid-template-columns: 1fr; }
+  .form-row.triple { grid-template-columns: 1fr 1fr 1fr; }
+
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  label { font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0.5px; }
+
+  input[type="text"], input[type="date"], select, textarea {
+    border: 1px solid var(--border);
+    padding: 9px 12px;
+    font-size: 13px;
+    font-family: inherit;
+    background: var(--paper);
+    color: var(--ink);
+    outline: none;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--gold);
+    background: white;
+  }
+  textarea { resize: vertical; min-height: 70px; line-height: 1.6; }
+  select { cursor: pointer; }
+
+  /* 사주 자동계산 결과 */
+  .saju-result {
+    display: none;
+    margin-top: 16px;
+    background: var(--gold-pale);
+    border: 1px solid var(--gold-light);
+    padding: 16px;
+  }
+  .saju-result.show { display: block; }
+  .saju-pillars {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .pillar-card {
+    text-align: center;
+    background: white;
+    border: 1px solid var(--border);
+    padding: 10px 6px;
+  }
+  .pillar-label { font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+  .pillar-hanja { font-size: 20px; font-family: 'Noto Serif KR', serif; color: var(--ink); font-weight: 700; }
+  .pillar-kor { font-size: 10px; color: var(--gold); margin-top: 2px; }
+
+  .ohaeng-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ohaeng-chip {
+    font-size: 12px;
+    padding: 4px 10px;
+    background: white;
+    border: 1px solid var(--border);
+    color: var(--ink);
+  }
+  .ohaeng-chip span { color: var(--gold); font-weight: 700; }
+
+  .calc-note {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 10px;
+    line-height: 1.6;
+  }
+
+  /* 생성 버튼 */
+  .btn-generate {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    background: var(--ink);
+    color: #f5ead0;
+    font-family: 'Noto Serif KR', serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    border: none;
+    cursor: pointer;
+    margin-bottom: 20px;
+    transition: background 0.2s;
+  }
+  .btn-generate:hover { background: var(--gold); }
+
+  /* 결과 프롬프트 */
+  .result-box {
+    display: none;
+    background: white;
+    border: 1px solid var(--border);
+    padding: 24px;
+  }
+  .result-box.show { display: block; }
+  .result-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+  }
+  .prompt-output {
+    background: #1a1108;
+    color: #f5ead0;
+    padding: 20px;
+    font-size: 12px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 500px;
+    overflow-y: auto;
+    font-family: 'Noto Sans KR', monospace;
+    margin-bottom: 14px;
+  }
+  .btn-copy {
+    width: 100%;
+    padding: 13px;
+    background: var(--gold);
+    color: white;
+    border: none;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: background 0.2s;
+  }
+  .btn-copy:hover { background: var(--ink); }
+  .btn-copy.copied { background: #2d7a2d; }
+
+  .how-to {
+    background: var(--gold-pale);
+    border: 1px solid var(--gold-light);
+    padding: 16px 20px;
+    margin-top: 16px;
+    font-size: 12px;
+    line-height: 2;
+    color: var(--muted);
+  }
+  .how-to strong { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="header-badge">CLAUDE.AI 전용</div>
+    <h1>사주 분석 프롬프트 생성기</h1>
+    <p class="header-desc">
+      고객 정보만 입력하면 사주·오행이 자동 계산되고<br>
+      Claude.ai에 바로 붙여넣을 수 있는 프롬프트가 생성됩니다
+    </p>
+  </div>
+
+  <!-- 기본 정보 -->
+  <div class="form-section">
+    <div class="section-title">고객 기본 정보</div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>이름</label>
+        <input type="text" id="name" placeholder="홍길동">
+      </div>
+      <div class="form-group">
+        <label>성별</label>
+        <select id="gender">
+          <option value="여성">여성</option>
+          <option value="남성">남성</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>출생일</label>
+        <input type="date" id="birthDate" onchange="autoCalc()">
+      </div>
+      <div class="form-group">
+        <label>출생시간</label>
+        <select id="birthHour" onchange="autoCalc()">
+          <option value="unknown">모름</option>
+          <option value="23">23시 (자시 전반)</option>
+          <option value="0">0시 (자시 후반)</option>
+          <option value="1">1시 (축시)</option>
+          <option value="2">2시 (축시)</option>
+          <option value="3">3시 (인시)</option>
+          <option value="4">4시 (인시)</option>
+          <option value="5">5시 (묘시)</option>
+          <option value="6">6시 (묘시)</option>
+          <option value="7">7시 (진시)</option>
+          <option value="8">8시 (진시)</option>
+          <option value="9">9시 (사시)</option>
+          <option value="10">10시 (사시)</option>
+          <option value="11">11시 (오시)</option>
+          <option value="12">12시 (오시)</option>
+          <option value="13">13시 (미시)</option>
+          <option value="14">14시 (미시)</option>
+          <option value="15">15시 (신시)</option>
+          <option value="16">16시 (신시)</option>
+          <option value="17">17시 (유시)</option>
+          <option value="18">18시 (유시)</option>
+          <option value="19">19시 (술시)</option>
+          <option value="20">20시 (술시)</option>
+          <option value="21">21시 (해시)</option>
+          <option value="22">22시 (해시)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row single">
+      <div class="form-group">
+        <label>출생지</label>
+        <input type="text" id="birthPlace" placeholder="서울 / 부산 / 충청남도 공주시 등">
+      </div>
+    </div>
+
+    <!-- 자동계산 결과 -->
+    <div class="saju-result" id="sajuResult">
+      <div class="saju-pillars">
+        <div class="pillar-card">
+          <div class="pillar-label">년주 年柱</div>
+          <div class="pillar-hanja" id="r-year">-</div>
+          <div class="pillar-kor" id="r-year-kor"></div>
+        </div>
+        <div class="pillar-card">
+          <div class="pillar-label">월주 月柱</div>
+          <div class="pillar-hanja" id="r-month">-</div>
+          <div class="pillar-kor" id="r-month-kor"></div>
+        </div>
+        <div class="pillar-card">
+          <div class="pillar-label">일주 日柱</div>
+          <div class="pillar-hanja" id="r-day">-</div>
+          <div class="pillar-kor" id="r-day-kor"></div>
+        </div>
+        <div class="pillar-card">
+          <div class="pillar-label">시주 時柱</div>
+          <div class="pillar-hanja" id="r-hour">-</div>
+          <div class="pillar-kor" id="r-hour-kor"></div>
+        </div>
+      </div>
+      <div class="ohaeng-row" id="ohaengRow"></div>
+      <div class="calc-note" id="calcNote"></div>
+    </div>
+  </div>
+
+  <!-- 직업 & 고민 -->
+  <div class="form-section">
+    <div class="section-title">직업 및 핵심 고민</div>
+
+    <div class="form-row single" style="margin-bottom:14px;">
+      <div class="form-group">
+        <label>현재 직업 / 하는 일</label>
+        <input type="text" id="job" placeholder="예: 마케팅 회사 대리 / 프리랜서 디자이너 / 카페 운영">
+      </div>
+    </div>
+
+    <div class="form-row single">
+      <div class="form-group">
+        <label>핵심 고민 (솔직하게, 구체적으로)</label>
+        <textarea id="concern" placeholder="예: 지금 하는 일이 나와 맞는지 모르겠고, 하고 싶은 일(유튜브, 창업)로 먹고살 수 있을지 두렵다"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-generate" onclick="generatePrompt()">✦ Claude.ai 프롬프트 생성하기 ✦</button>
+
+  <!-- 결과 -->
+  <div class="result-box" id="resultBox">
+    <div class="result-title">✅ 프롬프트 생성 완료 — 아래를 전체 복사해서 Claude.ai 새 대화에 붙여넣으세요</div>
+    <div class="prompt-output" id="promptOutput"></div>
+    <button class="btn-copy" id="copyBtn" onclick="copyPrompt()">📋 전체 복사하기</button>
+
+    <div class="how-to">
+      <strong>사용 방법</strong><br>
+      1. 위 버튼으로 복사 → Claude.ai 새 대화 열기<br>
+      2. 붙여넣기 후 전송<br>
+      3. Claude가 PART 1 출력 후 "PART 2 출력할까요?" 라고 물어봄<br>
+      4. <strong>"응"</strong> 또는 <strong>"계속"</strong> 이라고만 답하면 다음 파트 자동 진행<br>
+      5. 9파트 완료까지 반복 → 전체 리포트 완성!
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  사주 계산 로직 (웹앱과 동일)
+// ══════════════════════════════════════════════
+
+const 천간 = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+const 지지 = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+const 천간_한글 = ['갑','을','병','정','무','기','경','신','임','계'];
+const 지지_한글 = ['자','축','인','묘','진','사','오','미','신','유','술','해'];
+const 천간_오행 = ['목','목','화','화','토','토','금','금','수','수'];
+const 지지_오행 = ['수','토','목','목','토','화','화','토','금','금','토','수'];
+
+const 시각_시지 = {
+  23:0, 0:0, 1:1, 2:1, 3:2, 4:2, 5:3, 6:3,
+  7:4, 8:4, 9:5, 10:5, 11:6, 12:6, 13:7, 14:7,
+  15:8, 16:8, 17:9, 18:9, 19:10, 20:10, 21:11, 22:11
+};
+const 시각_이름 = {
+  23:'자시', 0:'자시', 1:'축시', 2:'축시', 3:'인시', 4:'인시',
+  5:'묘시', 6:'묘시', 7:'진시', 8:'진시', 9:'사시', 10:'사시',
+  11:'오시', 12:'오시', 13:'미시', 14:'미시', 15:'신시', 16:'신시',
+  17:'유시', 18:'유시', 19:'술시', 20:'술시', 21:'해시', 22:'해시'
+};
+const 강도_레이블 = ['없음','매우 약함','약함','보통','강함','매우 강함'];
+const 오행_색 = { 목:'#2d6a2d', 화:'#c0392b', 토:'#b8860b', 금:'#7f7f7f', 수:'#1a5276' };
+const 오행_한자 = { 목:'木', 화:'火', 토:'土', 금:'金', 수:'水' };
+
+function calcSaju(year, month, day, hour) {
+  let sajuYear = year;
+  if (month < 2 || (month === 2 && day < 4)) sajuYear = year - 1;
+  const yearOffset = sajuYear - 1864;
+  const 년간_idx = ((yearOffset % 10) + 10) % 10;
+  const 년지_idx = ((yearOffset % 12) + 12) % 12;
+
+  let sajuMonth = month;
+  const 절기일 = [6,4,6,5,6,6,7,8,8,8,7,7];
+  if (day < 절기일[month-1]) {
+    sajuMonth = month - 1;
+    if (sajuMonth === 0) sajuMonth = 12;
+  }
+  const 월지_actual = [2,3,4,5,6,7,8,9,10,11,0,1];
+  const 월지_idx = 월지_actual[sajuMonth - 1];
+  const 연간_그룹 = 년간_idx % 5;
+  const 월간_1월_시작 = [2,4,6,8,0][연간_그룹];
+  const 절기월_순서 = (월지_idx - 2 + 12) % 12;
+  const 월간_idx = (월간_1월_시작 + 절기월_순서) % 10;
+
+  const 기준일 = new Date(1900, 0, 1);
+  const 입력일 = new Date(year, month - 1, day);
+  const diffDays = Math.round((입력일 - 기준일) / 86400000);
+  const 일간_idx = ((0 + diffDays) % 10 + 10) % 10;
+  const 일지_idx = ((10 + diffDays) % 12 + 12) % 12;
+
+  let hourResult = { str: '미상', kor: '시간 미상', 간: null, 지: null };
+  if (hour !== null && hour !== 'unknown') {
+    const h = parseInt(hour);
+    const 시지 = 시각_시지[h] ?? 0;
+    const 일간_그룹 = 일간_idx % 5;
+    const 시간_자시_시작 = [0,2,4,6,8][일간_그룹];
+    const 시간_idx = (시간_자시_시작 + 시지 * 2) % 10;
+    hourResult = {
+      str: 천간[시간_idx] + 지지[시지],
+      kor: 천간_한글[시간_idx] + 지지_한글[시지],
+      간: 시간_idx, 지: 시지
+    };
+  }
+
+  return {
+    year:  { str: 천간[년간_idx]+지지[년지_idx],  kor: 천간_한글[년간_idx]+지지_한글[년지_idx],  간: 년간_idx, 지: 년지_idx },
+    month: { str: 천간[월간_idx]+지지[월지_idx],  kor: 천간_한글[월간_idx]+지지_한글[월지_idx],  간: 월간_idx, 지: 월지_idx },
+    day:   { str: 천간[일간_idx]+지지[일지_idx],  kor: 천간_한글[일간_idx]+지지_한글[일지_idx],  간: 일간_idx, 지: 일지_idx },
+    hour:  hourResult
+  };
+}
+
+function calcOhaeng(saju) {
+  const counts = { 목:0, 화:0, 토:0, 금:0, 수:0 };
+  const pillars = [saju.year, saju.month, saju.day];
+  if (saju.hour.간 !== null) pillars.push(saju.hour);
+  pillars.forEach(p => {
+    if (p.간 !== null && p.간 !== undefined) counts[천간_오행[p.간]]++;
+    if (p.지 !== null && p.지 !== undefined) counts[지지_오행[p.지]]++;
+  });
+  return counts;
+}
+
+function getStrength(count, total) {
+  if (count === 0) return '없음';
+  const r = count / total;
+  if (r < 0.15) return '매우 약함';
+  if (r < 0.25) return '약함';
+  if (r < 0.35) return '보통';
+  if (r < 0.5)  return '강함';
+  return '매우 강함';
+}
+
+// 저장된 계산 결과
+let savedSaju = null;
+let savedOhaeng = null;
+
+function autoCalc() {
+  const dateVal = document.getElementById('birthDate').value;
+  if (!dateVal) return;
+
+  const [year, month, day] = dateVal.split('-').map(Number);
+  const hourVal = document.getElementById('birthHour').value;
+
+  const saju = calcSaju(year, month, day, hourVal === 'unknown' ? null : hourVal);
+  const ohaeng = calcOhaeng(saju);
+  savedSaju = saju;
+  savedOhaeng = ohaeng;
+
+  // 사주 카드 업데이트
+  document.getElementById('r-year').textContent   = saju.year.str;
+  document.getElementById('r-year-kor').textContent  = saju.year.kor;
+  document.getElementById('r-month').textContent  = saju.month.str;
+  document.getElementById('r-month-kor').textContent = saju.month.kor;
+  document.getElementById('r-day').textContent    = saju.day.str;
+  document.getElementById('r-day-kor').textContent   = saju.day.kor;
+  document.getElementById('r-hour').textContent   = saju.hour.str;
+  document.getElementById('r-hour-kor').textContent  = saju.hour.kor;
+
+  // 오행 칩
+  const total = saju.hour.간 !== null ? 8 : 6;
+  const ohaengRow = document.getElementById('ohaengRow');
+  ohaengRow.innerHTML = Object.entries(ohaeng).map(([k, v]) =>
+    `<div class="ohaeng-chip" style="border-color:${오행_색[k]}20;">
+      <span style="color:${오행_색[k]}">${오행_한자[k]} ${k}</span> ${v}개 · ${getStrength(v, total)}
+    </div>`
+  ).join('');
+
+  // 계산 노트
+  const hourStr = hourVal !== 'unknown' ? 시각_이름[parseInt(hourVal)] : '시간 미상';
+  document.getElementById('calcNote').textContent =
+    `📅 ${year}년 ${month}월 ${day}일 ${hourStr} 기준 계산. 입춘 기준 년주, 절기 기준 월주, 갑자 순환법 일주. 다른 앱과 1-2일 차이가 날 수 있습니다.`;
+
+  document.getElementById('sajuResult').classList.add('show');
+}
+
+// ══════════════════════════════════════════════
+//  프롬프트 생성
+// ══════════════════════════════════════════════
+
+function generatePrompt() {
+  const name     = document.getElementById('name').value.trim();
+  const gender   = document.getElementById('gender').value;
+  const birthDate = document.getElementById('birthDate').value;
+  const birthHour = document.getElementById('birthHour').value;
+  const birthPlace = document.getElementById('birthPlace').value.trim();
+  const job      = document.getElementById('job').value.trim();
+  const concern  = document.getElementById('concern').value.trim();
+
+  if (!name || !birthDate || !birthPlace || !job || !concern) {
+    alert('이름, 출생일, 출생지, 직업, 핵심 고민을 모두 입력해주세요.');
+    return;
+  }
+  if (!savedSaju) {
+    alert('출생일을 입력하면 사주가 자동 계산됩니다.');
+    return;
+  }
+
+  const [year, month, day] = birthDate.split('-').map(Number);
+  const age = new Date().getFullYear() - year + 1; // 한국 나이
+  const hourStr = birthHour !== 'unknown'
+    ? `${birthHour}시 (${시각_이름[parseInt(birthHour)]})`
+    : '시간 미상';
+
+  const s = savedSaju;
+  const o = savedOhaeng;
+  const total = s.hour.간 !== null ? 8 : 6;
+
+  const prompt = `당신은 한국 전통 사주 분석의 최고 전문가입니다.
+깊이 있고 실용적이며, 희망적이면서도 현실적인 분석을 제공합니다.
+
+지금부터 아래 의뢰인의 사주 분석 리포트를 PART 1부터 PART 9까지 순서대로 작성합니다.
+
+【 진행 방식 】
+- 각 파트를 완전히 출력한 후 마지막에 "✅ PART N 완료. 이어서 PART N+1을 출력할까요?" 라고 묻습니다.
+- 사용자가 "응", "계속", "ㅇ" 등으로 답하면 즉시 다음 파트를 출력합니다.
+- 모든 파트는 이전 파트의 내용을 기억하며 일관성을 유지합니다.
+- PART 6에서 대운(大運)을 계산하면, 이후 모든 파트에서 동일한 대운을 사용합니다.
+
+════════════════════════════════════════════════════
+【 의뢰인 정보 】
+════════════════════════════════════════════════════
+이름: ${name} (${gender})
+출생일시: ${year}년 ${month}월 ${day}일 ${hourStr}
+출생지: ${birthPlace}
+현재 나이: ${age}세 (2026년 기준)
+현재 직업: ${job}
+핵심 고민: ${concern}
+
+【 계산된 사주 四柱 】
+년주(年柱): ${s.year.str} / ${s.year.kor}
+월주(月柱): ${s.month.str} / ${s.month.kor}
+일주(日柱): ${s.day.str} / ${s.day.kor}
+시주(時柱): ${s.hour.str} / ${s.hour.kor}
+
+※ 천간(天干) 읽는 법: 甲(갑)·乙(을)·丙(병)·丁(정)·戊(무)·己(기)·庚(경)·辛(신)·壬(임)·癸(계)
+※ 지지(地支) 읽는 법: 子(자)·丑(축)·寅(인)·卯(묘)·辰(진)·巳(사)·午(오)·未(미)·申(신)·酉(유)·戌(술)·亥(해)
+
+【 오행 분포 五行分布 】
+목(木): ${o.목}개 · ${getStrength(o.목, total)}
+화(火): ${o.화}개 · ${getStrength(o.화, total)}
+토(土): ${o.토}개 · ${getStrength(o.토, total)}
+금(金): ${o.금}개 · ${getStrength(o.금, total)}
+수(水): ${o.수}개 · ${getStrength(o.수, total)}
+
+════════════════════════════════════════════════════
+【 전 파트 공통 규칙 — 반드시 준수 】
+════════════════════════════════════════════════════
+1. 현재 기준 연도: 2026년. 과거(2025년 이전) 시점의 계획 제시 금지.
+2. 대운 일관성: PART 6에서 계산한 대운을 이후 모든 파트에서 동일하게 유지.
+3. 비유 반복 금지: 일주 천간 비유(예: 丁火=촛불)는 PART 1에서만 상세히, 이후는 다른 표현 사용.
+4. 표 형식: 표가 필요하면 마크다운 표(| 항목 | 내용 |) 사용. 특수기호(┌┐) 금지.
+5. 분량: 각 파트 2,000~2,500자 (PART 6·9는 2,200~2,700자).
+6. ${name}님 이름을 자주 사용하여 친근감 유지.
+7. 언어 표기 원칙:
+   - 사주 용어는 반드시 한글(한자) 형태로 병기. 예: 일주(日柱), 월주(月柱), 년주(年柱), 시주(時柱), 천간(天干), 지지(地支), 대운(大運), 오행(五行)
+   - 오행은 반드시 한글+한자 표기. 예: 목(木), 화(火), 토(土), 금(金), 수(水)
+   - 천간은 한자+한글 발음 병기. 예: 甲(갑), 乙(을), 丙(병), 丁(정), 戊(무), 己(기), 庚(경), 辛(신), 壬(임), 癸(계)
+   - 지지는 한자+한글 발음 병기. 예: 子(자), 丑(축), 寅(인), 卯(묘), 辰(진), 巳(사), 午(오), 未(미), 申(신), 酉(유), 戌(술), 亥(해)
+   - 영어 표기 절대 금지. Fire, Water, Wood, Metal, Earth, Pillar 등 사주 관련 영어 사용 금지.
+   - 한글과 한자만 사용할 것.
+
+════════════════════════════════════════════════════
+【 PART별 작성 지침 】
+════════════════════════════════════════════════════
+
+■ PART 1: 기초 이해
+1-1. 리포트 목적과 철학 (예측이 아닌 선택의 도구, 핵심 고민에 공감)
+1-2. 기본 정보 정리 (마크다운 표)
+1-3. 사주의 구조와 의미 (4기둥 개념)
+1-4. 4기둥 상세 분석 (각 기둥의 천간·지지 특성, 일주 천간 비유는 여기서만)
+1-5. 오행 구조와 분포 (■ 시각화 + 각 오행 특성 + 종합 해석)
+
+■ PART 2: 개인 분석
+2-1. 전체 사주 구조 (한 줄 정의문으로 시작)
+2-2. 기질과 성격 (의사결정·스트레스·관계·변화 4가지)
+2-3. 타고난 재능 4가지
+2-4. 약점과 주의점 4가지
+2-5. 번아웃 패턴과 극복법
+2-6. 무의식적 신념과 반복 패턴 6가지
+
+■ PART 3: 직업 및 커리어
+3-1. 직업 체질 진단 (비유 반복 금지)
+3-2. 맞는 일의 조건 4가지
+3-3. 추천 직업 TOP 5 (현재 직업 1순위)
+3-4. 피해야 할 일 4가지
+3-5. 돈 버는 방식 분석
+3-6. 핵심 고민 답변 (가능한 이유→재설계→2026년 이후 과제)
+
+■ PART 4: 재물 및 경제
+4-1. 재물운 특성 분석
+4-2. 돈이 잘 들어오는 시기 (계절·월·대운 연계)
+4-3. 돈이 막히는 원인 4가지
+4-4. 구체적 해결 방안 4가지
+4-5. 재정 설계 2026년 분기별
+4-6. 신념 전환 3가지
+
+■ PART 5: 인간관계
+5-1. 인간관계 기질 (상충 특성 3가지)
+5-2. 반복 관계 패턴 3가지
+5-3. 관계 개선 해결책 3가지
+5-4. 연애와 결혼 (2026년 기준 향후 3년)
+5-5. 협업과 파트너십
+
+■ PART 6: 인생 흐름 및 대운 ⭐ 핵심
+6-1. 대운 직접 계산 및 연령별 나열 ← 이 값을 이후 모든 파트에서 유지
+6-2. 현재 대운의 의미 + 지난 10년 총결산 (최소 400자)
+6-3. 2026년 흐름과 핵심 과제, 상·하반기 구분 (최소 400자)
+6-4. 3년 흐름 분석 (2026·2027·2028)
+6-5. 계절별 에너지와 최적 활동
+6-6. 5년 로드맵 2026~2030 (수치 포함)
+
+■ PART 7: 실행 전략
+7-1. 2026년 반드시 해야 할 일 TOP 3 (2026년 2월 이후 기준)
+7-2. 성공 공식 (비유 반복 금지)
+7-3. 주간·월간 실행 가이드
+
+■ PART 8: 심화 분석 및 코칭
+8-1. 숨겨진 강점 4가지 (새로운 표현)
+8-2. 반복 패턴 3가지와 깨기
+8-3. 정말 필요한 것 3가지
+8-4. 심화 코칭 3가지
+
+■ PART 9: 워크북 및 다짐
+9-1. 3년 비전 선언 (2026~2028)
+9-2. 2026년 월별 계획 (3월~12월만)
+9-3. 강점 5가지와 활용법 (새로운 관점)
+9-4. 약점 4가지와 극복법
+9-5. 최종 메시지·응원 (비유 반복 없이 따뜻하게)
+9-6. 다짐과 맹세 6가지 + 서명란
+
+════════════════════════════════════════════════════
+
+준비가 되면 PART 1부터 시작해주세요.`;
+
+  document.getElementById('promptOutput').textContent = prompt;
+  document.getElementById('resultBox').classList.add('show');
+  document.getElementById('resultBox').scrollIntoView({ behavior: 'smooth' });
+}
+
+function copyPrompt() {
+  const text = document.getElementById('promptOutput').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '✅ 복사 완료!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = '📋 전체 복사하기';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
+</script>
+</body>
+</html>
